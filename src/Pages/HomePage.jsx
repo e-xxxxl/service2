@@ -6,6 +6,7 @@ import Hero from "../components/Herosection/Hero"
 import HowItWorks from "../components/Herosection/HowItworks"
 import StatsBanner from "../components/Herosection/StatsBanner"
 import Navbar from "../components/Navbar/Navbar"
+import WhatsAppButton from "../components/WhatsAppButton"
 
 
 const HomePage = () => {
@@ -18,7 +19,8 @@ const HomePage = () => {
              <StatsBanner/>
              <Faq/>
              <AboutUs/>
-             <Footer/>  
+             <Footer/>
+             <WhatsAppButton/>
 
     </>
   )

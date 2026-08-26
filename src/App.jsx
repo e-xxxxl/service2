@@ -1,5 +1,6 @@
 // App.jsx - Complete with Protected Routes
 import { Routes, Route } from "react-router-dom";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoute.jsx";
 import { AdminProtectedRoute } from "./components/AdminProtectedRoute.jsx";
@@ -21,10 +22,14 @@ import HomePage from "./Pages/HomePage.jsx";
 import AboutUs from "./Pages/AboutUs.jsx";
 import FAQ from "./Pages/FAQ.jsx";
 import Contact from "./Pages/Contact.jsx";
+import HowItWorks from "./Pages/HowItWorks.jsx";
+import ProviderGuide from "./Pages/ProviderGuide.jsx";
+import Pricing from "./Pages/Pricing.jsx";
 
 function App() {
   return (
     <div className="min-h-screen flex flex-col">
+      <ScrollToTop />
       <main className="flex-1">
         <Routes>
           {/* ================================ */}
@@ -56,6 +61,9 @@ function App() {
                   <Route path="/contact" element={<Contact/>} />
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                   <Route path="/terms-of-service" element={<TermsOfService />} />
+                  <Route path="/how-it-works" element={<HowItWorks />} />
+                  <Route path="/provider-guide" element={<ProviderGuide />} />
+                  <Route path="/pricing" element={<Pricing />} />
 
                   {/* ---------- Auth Routes (redirect if logged in) ---------- */}
                   <Route

@@ -24,6 +24,12 @@ const LinkedinIcon = (props) => (
   </svg>
 );
 
+const XIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" width={16} height={16} {...props}>
+    <path d="M18.24 2.25h3.32l-7.25 8.29 8.53 11.21h-6.68l-5.23-6.84-5.99 6.84H1.62l7.76-8.86L1.2 2.25h6.85l4.73 6.25 5.46-6.25Zm-1.17 17.5h1.84L7.02 4.14H5.05l12.02 15.61Z" />
+  </svg>
+);
+
 // ✅ Link data with actual routes
 const linkColumns = [
   {
@@ -31,7 +37,6 @@ const linkColumns = [
     links: [
       { label: 'Search professionals', to: '/dashboard' },
       { label: 'How it works', to: '/how-it-works' },
-      { label: 'Reviews', to: '/reviews' },
       { label: 'Help centre', to: '/help' },
     ],
   },
@@ -39,9 +44,9 @@ const linkColumns = [
     heading: 'For providers',
     links: [
       { label: 'Create a profile', to: '/signup' },
-      // { label: 'How messaging works', to: '/provider-guide' },
-      // { label: 'Pricing', to: '/pricing' },
-      // { label: 'Provider resources', to: '/provider-resources' },
+      { label: 'How messaging works', to: '/provider-guide' },
+      { label: 'Pricing', to: '/pricing' },
+      
     ],
   },
   {
@@ -67,7 +72,7 @@ const Footer = () => {
   return (
     <footer className="bg-[#1c2029] text-white/70">
       {/* Newsletter strip */}
-      <div className="border-b border-white/10">
+      {/* <div className="border-b border-white/10">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div>
             <h3 className="text-white font-bold text-lg mb-1">Get updates & tips</h3>
@@ -92,7 +97,7 @@ const Footer = () => {
             </button>
           </form>
         </div>
-      </div>
+      </div> */}
 
       {/* Link columns */}
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14">
@@ -114,13 +119,16 @@ const Footer = () => {
               Search, browse profiles, and message verified service providers directly.
             </p>
             <div className="flex gap-3">
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <a href="https://facebook.com/9jatradiespages" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
                 <FacebookIcon />
               </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <a href="https://instagram.com/9jatradiespages" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
                 <InstagramIcon />
               </a>
-              <a href="mailto:hello@9jatradiespages.com" aria-label="Email" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+              <a href="https://x.com/9jatradiespages" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+                <XIcon />
+              </a>
+              <a href="mailto:contact@9jatradiespages.com" aria-label="Email" className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
                 <Mail size={16} />
               </a>
             </div>

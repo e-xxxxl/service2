@@ -3,6 +3,11 @@ import { useState } from "react";
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle } from "lucide-react";
 import Footer from "../components/Footer/Footer";
 import Navbar from "../components/Navbar/Navbar";
+import WhatsAppButton from "../components/WhatsAppButton";
+import WhatsAppIcon from "../components/icons/WhatsAppIcon";
+import { friendlyErrorMessage } from "../utils/apiError";
+
+const API_URL = import.meta.env.VITE_API_URL || "https://service-server-e64r.onrender.com/api";
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -25,11 +30,16 @@ const Contact = () => {
     setError("");
 
     try {
-      // Simulate API call - replace with actual endpoint
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const res = await fetch(`${API_URL}/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to send message");
       setSubmitted(true);
     } catch (err) {
-      setError("Failed to send message. Please try again.");
+      setError(friendlyErrorMessage(err) || "Failed to send message. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -44,7 +54,13 @@ const Contact = () => {
     {
       icon: Phone,
       title: "Phone",
-      details: ["+234 800 000 0000", "Mon - Fri, 9am - 5pm WAT"],
+      details: ["+234 806 386 9214", "Mon - Fri, 9am - 5pm WAT"],
+    },
+    {
+      icon: WhatsAppIcon,
+      title: "WhatsApp",
+      details: ["+234 806 386 9214"],
+      link: "https://wa.me/2348063869214",
     },
     {
       icon: MapPin,
@@ -229,10 +245,12 @@ const Contact = () => {
             <div className="space-y-4">
               {contactInfo.map((item) => {
                 const Icon = item.icon;
+                const Wrapper = item.link ? "a" : "div";
                 return (
-                  <div
+                  <Wrapper
                     key={item.title}
-                    className="bg-white rounded-xl border border-[#E2E0D9] p-5"
+                    {...(item.link ? { href: item.link, target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className={`block bg-white rounded-xl border border-[#E2E0D9] p-5 ${item.link ? "hover:border-[#1E7A34]/40 transition-colors" : ""}`}
                   >
                     <div className="flex items-center gap-3 mb-2">
                       <div className="h-9 w-9 rounded-lg bg-[#1E7A34]/10 flex items-center justify-center flex-shrink-0">
@@ -249,7 +267,7 @@ const Contact = () => {
                         </p>
                       ))}
                     </div>
-                  </div>
+                  </Wrapper>
                 );
               })}
             </div>
@@ -283,7 +301,8 @@ const Contact = () => {
           </div>
         </div>
       </section>
-      <Footer/>   
+      <Footer/>
+      <WhatsAppButton/>
     </div>
   );
 };

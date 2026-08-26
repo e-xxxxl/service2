@@ -5,7 +5,7 @@ const values = [
   {
     icon: ShieldCheck,
     title: 'Verified providers',
-    description: 'Every provider is checked before their profile is listed, so you know who you\u2019re reaching out to.'
+    description: 'Every provider is checked before their profile is listed, so you know who you\'re reaching out to.'
   },
   {
     icon: Users2,
@@ -15,7 +15,7 @@ const values = [
   {
     icon: MessageCircle,
     title: 'Direct messaging',
-    description: 'Talk to providers yourself, on your own terms \u2014 no call centre, no middleman.'
+    description: 'Talk to providers yourself, on your own terms no call centre, no middleman.'
   },
 ];
 

@@ -20,6 +20,7 @@ const NAV_CONFIG = [
   { id: "reports", label: "Reports", icon: AlertCircle },
   { id: "withdrawals", label: "Withdrawals", icon: Wallet },
   { id: "subscriptions", label: "Subscriptions", icon: CreditCard },
+  { id: "job-postings", label: "Job Postings", icon: FileText },
   { id: "admins", label: "Admins", icon: Shield, superAdminOnly: true },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
@@ -66,6 +67,8 @@ export default function AdminDashboard() {
   const [subscriptionFilter, setSubscriptionFilter] = useState("active");
   const [subscriptionSubView, setSubscriptionSubView] = useState("providers");
   const [subscriptionTransactions, setSubscriptionTransactions] = useState([]);
+  const [jobPostings, setJobPostings] = useState([]);
+  const [jobPostingFilter, setJobPostingFilter] = useState("all");
   const [approvingWithdrawal, setApprovingWithdrawal] = useState(null);
   const [receiptFile, setReceiptFile] = useState(null);
   const [rejectingWithdrawal, setRejectingWithdrawal] = useState(null);
@@ -115,6 +118,7 @@ export default function AdminDashboard() {
       if (subscriptionSubView === "providers") fetchSubscriptions();
       else fetchSubscriptionTransactions();
     }
+    if (activeView === "job-postings") fetchJobPostings();
   }, [activeView, page, searchTerm, filterStatus]);
 
   useEffect(() => {
@@ -130,6 +134,10 @@ export default function AdminDashboard() {
     if (subscriptionSubView === "providers") fetchSubscriptions();
     else fetchSubscriptionTransactions();
   }, [subscriptionFilter, subscriptionSubView]);
+
+  useEffect(() => {
+    if (activeView === "job-postings") fetchJobPostings();
+  }, [jobPostingFilter]);
 
   useEffect(() => { setSidebarOpen(false); }, [activeView]);
 
@@ -292,6 +300,22 @@ export default function AdminDashboard() {
       const d = await r.json();
       if (d.success) setSubscriptions(d.data);
       else showMessage(setError, d.message || "Failed to load subscriptions");
+    } catch (e) {
+      showMessage(setError, "We couldn't connect to the server. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchJobPostings = async () => {
+    setLoading(true);
+    try {
+      const r = await fetch(`${API_URL}/admin/job-postings?status=${jobPostingFilter}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const d = await r.json();
+      if (d.success) setJobPostings(d.data);
+      else showMessage(setError, d.message || "Failed to load job postings");
     } catch (e) {
       showMessage(setError, "We couldn't connect to the server. Please check your connection and try again.");
     } finally {
@@ -1908,6 +1932,58 @@ const rejectProvider = async () => {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== JOB POSTINGS VIEW ==================== */}
+          {activeView === "job-postings" && (
+            <div>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4">
+                {["all", "open", "closed", "cancelled"].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setJobPostingFilter(s)}
+                    className={`px-3 py-2 rounded-lg text-[12px] font-medium whitespace-nowrap capitalize ${jobPostingFilter === s ? "bg-[#1E2420] text-white" : "bg-white border text-[#55605A] hover:bg-[#F7F6F2]"}`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+
+              {loading ? (
+                <p className="text-center py-12 text-[13px] text-[#9A9488]">Loading...</p>
+              ) : jobPostings.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-xl border">
+                  <FileText className="h-8 w-8 text-[#D8D5CB] mx-auto mb-3" />
+                  <p className="text-[13px] text-[#9A9488]">No {jobPostingFilter !== "all" ? jobPostingFilter : ""} job postings</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {jobPostings.map((p) => (
+                    <div key={p.id} className="bg-white rounded-xl border p-4 md:p-5">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-2">
+                        <div>
+                          <p className="text-[14px] font-semibold">{p.title}</p>
+                          <p className="text-[11px] text-[#9A9488]">
+                            Posted by {p.postedByName}{p.postedByEmail ? ` · ${p.postedByEmail}` : ""}
+                          </p>
+                        </div>
+                        <span className={`px-2 py-1 rounded-full text-[10px] font-semibold uppercase flex-shrink-0 ${p.status === "open" ? "bg-green-100 text-green-700" : p.status === "cancelled" ? "bg-red-100 text-red-700" : "bg-[#EFEDE6] text-[#55605A]"}`}>
+                          {p.status}
+                        </span>
+                      </div>
+                      <p className="text-[13px] text-[#55605A] mb-3">{p.description}</p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#9A9488]">
+                        {p.category && <span className="capitalize">{p.category}</span>}
+                        {(p.city || p.state) && <span>{[p.city, p.state].filter(Boolean).join(", ")}</span>}
+                        {p.budget > 0 && <span className="font-semibold text-[#1E2420]">Budget ₦{p.budget.toLocaleString()}</span>}
+                        <span>{p.applicantCount} applicant{p.applicantCount === 1 ? "" : "s"}</span>
+                        <span>Posted {new Date(p.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
