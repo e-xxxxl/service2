@@ -323,6 +323,25 @@ export default function AdminDashboard() {
     }
   };
 
+  const deleteJobPosting = async (postingId) => {
+    if (!window.confirm("Delete this job posting permanently? This can't be undone.")) return;
+    try {
+      const r = await fetch(`${API_URL}/admin/job-postings/${postingId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const d = await r.json();
+      if (d.success) {
+        setJobPostings((prev) => prev.filter((p) => p.id !== postingId));
+        showMessage(setSuccess, "Job posting deleted");
+      } else {
+        showMessage(setError, d.message || "Failed to delete job posting");
+      }
+    } catch (e) {
+      showMessage(setError, "We couldn't connect to the server. Please try again.");
+    }
+  };
+
   const fetchSubscriptionTransactions = async () => {
     setLoading(true);
     try {
@@ -1982,6 +2001,12 @@ const rejectProvider = async () => {
                         <span>{p.applicantCount} applicant{p.applicantCount === 1 ? "" : "s"}</span>
                         <span>Posted {new Date(p.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</span>
                       </div>
+                      <button
+                        onClick={() => deleteJobPosting(p.id)}
+                        className="mt-3 w-full sm:w-auto rounded-lg border border-red-200 px-3 py-1.5 text-[12px] font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        Delete
+                      </button>
                     </div>
                   ))}
                 </div>
