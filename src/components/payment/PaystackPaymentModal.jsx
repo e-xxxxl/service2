@@ -38,6 +38,7 @@ export default function PaystackPaymentModal({
   conversationId,
   messageId,
   amount,
+  invoice, // the accepted quote, shown as an itemised breakdown in job mode
   providerName,
   customerEmail,
   onClose,
@@ -126,6 +127,34 @@ export default function PaystackPaymentModal({
             <p className="text-[32px] font-bold text-[#1E7A34]">₦{(amount || 0).toLocaleString()}</p>
             {mode === "subscription" && <p className="text-[11px] text-[#9A9488] mt-1">30 days of access</p>}
           </div>
+
+          {mode === "job" && invoice && (
+            <div className="rounded-xl border border-[#E2E0D9] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9A9488] mb-2">Invoice</p>
+              <div className="space-y-1.5 text-[13px] text-[#55605A]">
+                <div className="flex justify-between">
+                  <span>Workmanship</span>
+                  <span className="font-medium text-[#1E2420]">₦{(invoice.workmanshipCost || 0).toLocaleString()}</span>
+                </div>
+                {(invoice.materialCost || 0) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Materials</span>
+                    <span className="font-medium text-[#1E2420]">₦{invoice.materialCost.toLocaleString()}</span>
+                  </div>
+                )}
+                {(invoice.otherCosts || 0) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Other costs</span>
+                    <span className="font-medium text-[#1E2420]">₦{invoice.otherCosts.toLocaleString()}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-[#E2E0D9] pt-1.5 font-semibold text-[#1E2420]">
+                  <span>Total</span>
+                  <span>₦{(amount || 0).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex items-start gap-2 text-[12.5px] text-[#55605A]">
             <ShieldCheck className="h-4 w-4 text-[#1E7A34] flex-shrink-0 mt-0.5" />

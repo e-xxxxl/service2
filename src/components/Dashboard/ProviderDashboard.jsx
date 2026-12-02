@@ -47,6 +47,7 @@ import { useProviderDashboard } from "../../hooks/useProviderDashboard";
 import { SERVICE_CATEGORIES } from "../../constants/serviceCategories";
 import { useLocations } from "../../hooks/useLocations";
 import { useSocket } from "../../hooks/useSocket";
+import usePlatformConfig from "../../hooks/usePlatformConfig";
 import ContactReveal from "../payment/ContactReveal";
 import PaystackPaymentModal from "../payment/PaystackPaymentModal";
 import SupportChat from "../support/SupportChat";
@@ -1968,6 +1969,7 @@ function MessagesView({
 
 // ========== PROVIDER QUOTE BUBBLE ==========
 function ProviderQuoteBubble({ message }) {
+  const platform = usePlatformConfig();
   const quote = message.quote;
   const payment = message.payment;
   if (message.messageType === "payment_confirmed")
@@ -2087,14 +2089,12 @@ function ProviderQuoteBubble({ message }) {
         </div>
       )}
       <div className="space-y-2 mb-3">
-        {(quote?.workmanshipCost || 0) > 0 && (
-          <div className="flex justify-between text-[13px]">
-            <span>Workmanship</span>
-            <span className="font-medium">
-              ₦{(quote.workmanshipCost || 0).toLocaleString()}
-            </span>
-          </div>
-        )}
+        <div className="flex justify-between text-[13px]">
+          <span>Workmanship</span>
+          <span className="font-medium">
+            ₦{(quote?.workmanshipCost || 0).toLocaleString()}
+          </span>
+        </div>
         {(quote?.materialCost || 0) > 0 && (
           <div className="flex justify-between text-[13px]">
             <span>Materials</span>
@@ -2112,10 +2112,10 @@ function ProviderQuoteBubble({ message }) {
           </div>
         )}
       </div>
-      {(quote?.workmanshipCost || 0) > 0 && COMMISSION_ENABLED && (
+      {(quote?.workmanshipCost || 0) > 0 && platform.mode === "commission" && platform.commissionPercent > 0 && (
         <div className="mb-3 flex items-center justify-between text-[11px] text-[#9A9488] px-1">
-          <span>Platform fee (15% of workmanship)</span>
-          <span>&minus; ₦{Math.round((quote.workmanshipCost || 0) * 0.15).toLocaleString()}</span>
+          <span>Platform fee ({platform.commissionPercent}% of workmanship)</span>
+          <span>&minus; ₦{Math.round((quote.workmanshipCost || 0) * platform.commissionPercent / 100).toLocaleString()}</span>
         </div>
       )}
       <div className="bg-[#1E7A34]/5 rounded-xl p-3 flex items-center justify-between">
@@ -2129,12 +2129,11 @@ function ProviderQuoteBubble({ message }) {
 }
 
 // ========== QUOTE FORM ==========
-const PLATFORM_COMMISSION_RATE = 0.15;
-// PAUSED: matches COMMISSION_ENABLED in server/controllers/paymentController.js -
-// flip both back to true/enabled together when commission is reactivated.
-const COMMISSION_ENABLED = false;
-
+// The platform fee shown here follows the super admin's setting (commission
+// mode + percentage) from usePlatformConfig, never a hardcoded rate.
 function QuoteForm({ customerName, onSend, onCancel }) {
+  const platform = usePlatformConfig();
+  const commissionActive = platform.mode === "commission" && platform.commissionPercent > 0;
   const [fd, setFd] = useState({
     serviceDescription: "",
     materials: "",
@@ -2148,7 +2147,7 @@ function QuoteForm({ customerName, onSend, onCancel }) {
   const materialCost = Number(fd.materialCost) || 0;
   const otherCosts = Number(fd.otherCosts) || 0;
   const total = workmanshipCost + materialCost + otherCosts;
-  const commission = COMMISSION_ENABLED ? Math.round(workmanshipCost * PLATFORM_COMMISSION_RATE) : 0;
+  const commission = commissionActive ? Math.round(workmanshipCost * platform.commissionPercent / 100) : 0;
   const youReceive = total - commission;
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -2259,10 +2258,10 @@ function QuoteForm({ customerName, onSend, onCancel }) {
             ₦{total.toLocaleString()}
           </span>
         </div>
-        {workmanshipCost > 0 && COMMISSION_ENABLED && (
+        {workmanshipCost > 0 && commissionActive && (
           <div className="rounded-lg bg-white border border-[#E2E0D9] px-3 py-2.5 flex items-center justify-between text-[12px]">
             <span className="text-[#9A9488]">
-              Platform fee ({Math.round(PLATFORM_COMMISSION_RATE * 100)}% of workmanship) &minus; ₦{commission.toLocaleString()}
+              Platform fee ({platform.commissionPercent}% of workmanship) &minus; ₦{commission.toLocaleString()}
             </span>
             <span className="font-semibold text-[#1E2420]">You receive ₦{youReceive.toLocaleString()}</span>
           </div>

@@ -1,6 +1,7 @@
 // App.jsx - Complete with Protected Routes
 import { Routes, Route } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop.jsx";
+import GlobalWhatsAppButton from "./components/GlobalWhatsAppButton.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute, PublicRoute } from "./components/ProtectedRoute.jsx";
 import { AdminProtectedRoute } from "./components/AdminProtectedRoute.jsx";
@@ -30,6 +31,7 @@ function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <ScrollToTop />
+      <GlobalWhatsAppButton />
       <main className="flex-1">
         <Routes>
           {/* ================================ */}

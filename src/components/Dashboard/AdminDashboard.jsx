@@ -6,7 +6,7 @@ import {
   Eye, Check, ChevronRight, RefreshCw, Mail, Phone, MapPin,
   Star, Image, FileText, Activity, MessageCircle, Menu,
   ChevronLeft, UserPlus, Settings2, Download, Calculator,
-  CreditCard, Edit3, Save, Send, Wallet, Upload, ExternalLink
+  CreditCard, Edit3, Save, Send, Wallet, Upload, ExternalLink, Percent
 } from "lucide-react";
 import logo from "../../assets/dashlogo.png";
 
@@ -21,6 +21,7 @@ const NAV_CONFIG = [
   { id: "withdrawals", label: "Withdrawals", icon: Wallet },
   { id: "subscriptions", label: "Subscriptions", icon: CreditCard },
   { id: "job-postings", label: "Job Postings", icon: FileText },
+  { id: "monetization", label: "Revenue Model", icon: Percent, superAdminOnly: true },
   { id: "admins", label: "Admins", icon: Shield, superAdminOnly: true },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
@@ -61,6 +62,9 @@ export default function AdminDashboard() {
   });
   const [selectedUser, setSelectedUser] = useState(null);
   const [showUserModal, setShowUserModal] = useState(false);
+  const [showMessageModal, setShowMessageModal] = useState(false);
+  const [messageForm, setMessageForm] = useState({ subject: "", message: "" });
+  const [sendingMessage, setSendingMessage] = useState(false);
   const [withdrawals, setWithdrawals] = useState([]);
   const [withdrawalFilter, setWithdrawalFilter] = useState("pending");
   const [subscriptions, setSubscriptions] = useState([]);
@@ -69,6 +73,10 @@ export default function AdminDashboard() {
   const [subscriptionTransactions, setSubscriptionTransactions] = useState([]);
   const [jobPostings, setJobPostings] = useState([]);
   const [jobPostingFilter, setJobPostingFilter] = useState("all");
+  // Revenue model (super admin): how the platform earns - subscription or commission
+  const [revenueModel, setRevenueModel] = useState(null); // saved value from the server
+  const [modelDraft, setModelDraft] = useState({ mode: "subscription", commissionPercent: "15" });
+  const [savingModel, setSavingModel] = useState(false);
   const [approvingWithdrawal, setApprovingWithdrawal] = useState(null);
   const [receiptFile, setReceiptFile] = useState(null);
   const [rejectingWithdrawal, setRejectingWithdrawal] = useState(null);
@@ -119,6 +127,7 @@ export default function AdminDashboard() {
       else fetchSubscriptionTransactions();
     }
     if (activeView === "job-postings") fetchJobPostings();
+    if (activeView === "monetization") fetchRevenueModel();
   }, [activeView, page, searchTerm, filterStatus]);
 
   useEffect(() => {
@@ -168,6 +177,33 @@ export default function AdminDashboard() {
       else showMessage(setError, d.message || "Failed to load ongoing jobs");
     } catch (e) {
       showMessage(setError, "We couldn't connect to the server. Please try again.");
+    }
+  };
+
+  const sendUserMessage = async () => {
+    if (!messageForm.subject.trim() || !messageForm.message.trim()) {
+      showMessage(setError, "Subject and message are both required");
+      return;
+    }
+    setSendingMessage(true);
+    try {
+      const r = await fetch(`${API_URL}/admin/users/${selectedUser._id || selectedUser.id}/message`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(messageForm)
+      });
+      const d = await r.json();
+      if (d.success) {
+        showMessage(setSuccess, "Message sent");
+        setShowMessageModal(false);
+        setMessageForm({ subject: "", message: "" });
+      } else {
+        showMessage(setError, d.message || "Failed to send message");
+      }
+    } catch (e) {
+      showMessage(setError, "We couldn't connect to the server. Please try again.");
+    } finally {
+      setSendingMessage(false);
     }
   };
 
@@ -288,6 +324,52 @@ export default function AdminDashboard() {
       showMessage(setError, "We couldn't connect to the server. Please check your connection and try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRevenueModel = async () => {
+    setLoading(true);
+    try {
+      const r = await fetch(`${API_URL}/admin/settings`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const d = await r.json();
+      if (d.success) {
+        setRevenueModel(d.data);
+        setModelDraft({ mode: d.data.mode, commissionPercent: String(d.data.commissionPercent) });
+      } else showMessage(setError, d.message || "Failed to load revenue model");
+    } catch (e) {
+      showMessage(setError, "We couldn't connect to the server. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveRevenueModel = async () => {
+    const pct = Number(modelDraft.commissionPercent);
+    if (modelDraft.mode === "commission" && (!Number.isFinite(pct) || pct <= 0 || pct > 100)) {
+      showMessage(setError, "Enter a commission between 0.01 and 100.");
+      return;
+    }
+    setSavingModel(true);
+    try {
+      const r = await fetch(`${API_URL}/admin/settings`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          mode: modelDraft.mode,
+          commissionPercent: Number.isFinite(pct) ? pct : undefined,
+        }),
+      });
+      const d = await r.json();
+      if (!d.success) throw new Error(d.message || "Failed to save");
+      setRevenueModel(d.data);
+      setModelDraft({ mode: d.data.mode, commissionPercent: String(d.data.commissionPercent) });
+      showMessage(setSuccess, "Revenue model saved. It applies to new activity straight away.");
+    } catch (e) {
+      showMessage(setError, e.message || "Failed to save revenue model");
+    } finally {
+      setSavingModel(false);
     }
   };
 
@@ -1131,9 +1213,11 @@ const rejectProvider = async () => {
                     </button>
                   ))}
                 </div>
-                <button onClick={() => exportCSV("users")} className="px-3 py-2 rounded-lg border text-[12px] font-medium hover:bg-[#F7F6F2] flex items-center gap-1.5">
-                  <Download className="h-3.5 w-3.5" /> Export
-                </button>
+                {isSuperAdmin && filterStatus === "customer" && (
+                  <button onClick={() => exportCSV("users")} className="px-3 py-2 rounded-lg border text-[12px] font-medium hover:bg-[#F7F6F2] flex items-center gap-1.5">
+                    <Download className="h-3.5 w-3.5" /> Export
+                  </button>
+                )}
               </div>
               <div className="bg-white rounded-xl border overflow-hidden">
                 <div className="hidden md:block overflow-x-auto">
@@ -2014,6 +2098,105 @@ const rejectProvider = async () => {
             </div>
           )}
 
+          {/* ==================== REVENUE MODEL VIEW (super admin) ==================== */}
+          {activeView === "monetization" && isSuperAdmin && (
+            <div className="max-w-2xl">
+              <h2 className="text-[18px] font-semibold mb-1">Revenue model</h2>
+              <p className="text-[13px] text-[#55605A] mb-5">
+                Choose how the platform earns. Only one model is active at a time, and the change applies to new activity straight away.
+              </p>
+
+              <div className="space-y-3">
+                {[
+                  {
+                    id: "subscription",
+                    title: "Subscription",
+                    body: "Providers pay ₦10,000 a month to be visible, contactable and able to use the job board. The platform takes nothing from jobs.",
+                  },
+                  {
+                    id: "commission",
+                    title: "Commission",
+                    body: "No subscription needed. Every approved provider is live, and the platform keeps a percentage of the workmanship on each paid job (never materials or other costs).",
+                  },
+                ].map((opt) => {
+                  const selected = modelDraft.mode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setModelDraft((p) => ({ ...p, mode: opt.id }))}
+                      className={`w-full text-left rounded-xl border-2 p-4 flex items-start gap-3 transition-colors ${selected ? "border-[#1E7A34] bg-[#1E7A34]/5" : "border-[#E2E0D9] bg-white hover:bg-[#F7F6F2]"}`}
+                    >
+                      <span className={`mt-0.5 h-4 w-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${selected ? "border-[#1E7A34]" : "border-[#9A9488]"}`}>
+                        {selected && <span className="h-2 w-2 rounded-full bg-[#1E7A34]" />}
+                      </span>
+                      <span>
+                        <span className="block text-[14px] font-semibold">
+                          {opt.title}
+                          {revenueModel?.mode === opt.id && (
+                            <span className="ml-2 rounded-full bg-[#1E7A34] px-2 py-0.5 text-[10px] font-semibold text-white">Active now</span>
+                          )}
+                        </span>
+                        <span className="block text-[12.5px] text-[#55605A] mt-1">{opt.body}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={`mt-4 rounded-xl border p-4 bg-white ${modelDraft.mode === "commission" ? "" : "opacity-60"}`}>
+                <label className="block text-[13px] font-semibold mb-2">Commission on workmanship (%)</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value={modelDraft.commissionPercent}
+                    disabled={modelDraft.mode !== "commission"}
+                    onChange={(e) => setModelDraft((p) => ({ ...p, commissionPercent: e.target.value }))}
+                    className="w-28 rounded-lg border px-4 py-2.5 text-[14px] disabled:bg-[#F7F6F2]"
+                  />
+                  <span className="text-[14px] text-[#55605A]">%</span>
+                </div>
+                {modelDraft.mode === "commission" && Number(modelDraft.commissionPercent) > 0 && (
+                  <p className="text-[12px] text-[#9A9488] mt-2">
+                    Example: on a job with ₦100,000 workmanship the platform keeps ₦{Math.round(100000 * Number(modelDraft.commissionPercent) / 100).toLocaleString()}.
+                  </p>
+                )}
+              </div>
+
+              {modelDraft.mode === "subscription" && revenueModel?.mode === "commission" && (
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#F0821E]/30 bg-[#FFF8F0] p-3 text-[12.5px] text-[#B85E10]">
+                  <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                  <span>Switching back to subscription hides every provider without an active subscription from search and from new messages until they subscribe.</span>
+                </div>
+              )}
+
+              <div className="mt-5 flex items-center gap-3">
+                <button
+                  onClick={saveRevenueModel}
+                  disabled={
+                    savingModel ||
+                    !revenueModel ||
+                    (modelDraft.mode === revenueModel.mode && Number(modelDraft.commissionPercent) === revenueModel.commissionPercent)
+                  }
+                  className="rounded-lg bg-[#1E7A34] px-6 py-2.5 text-[13px] font-semibold text-white hover:bg-[#166B2C] disabled:opacity-50"
+                >
+                  {savingModel ? "Saving..." : "Save changes"}
+                </button>
+                {revenueModel?.updatedAt && (
+                  <span className="text-[12px] text-[#9A9488]">
+                    Last changed {new Date(revenueModel.updatedAt).toLocaleString()}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] text-[#9A9488] mt-3">
+                Jobs already paid for keep the commission that applied when they were paid.
+              </p>
+            </div>
+          )}
+
           {/* ==================== ADMINS VIEW ==================== */}
           {activeView === "admins" && isSuperAdmin && (
             <div>
@@ -2298,6 +2481,62 @@ const rejectProvider = async () => {
                 <div className="flex justify-between text-[13px]"><span className="text-[#9A9488]">Status</span><span className={`font-medium ${selectedUser.isActive?"text-green-600":"text-red-600"}`}>{selectedUser.isActive?"Active":"Disabled"}</span></div>
                 <div className="flex justify-between text-[13px]"><span className="text-[#9A9488]">Joined</span><span className="font-medium">{new Date(selectedUser.createdAt).toLocaleDateString()}</span></div>
               </div>
+              <button
+                onClick={() => setShowMessageModal(true)}
+                className="w-full rounded-lg bg-[#1E7A34] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#166B2C] flex items-center justify-center gap-2"
+              >
+                <Send className="h-4 w-4" /> Send message
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SEND MESSAGE MODAL ==================== */}
+      {showMessageModal && selectedUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md">
+            <div className="flex items-center justify-between p-4 border-b">
+              <div>
+                <h3 className="text-[15px] font-semibold">Send message</h3>
+                <p className="text-[12px] text-[#9A9488]">To {selectedUser.fullName} ({selectedUser.email})</p>
+              </div>
+              <button
+                onClick={() => { setShowMessageModal(false); setMessageForm({ subject: "", message: "" }); }}
+                className="p-1.5 rounded-lg hover:bg-[#F7F6F2]"
+              >
+                <X className="h-5 w-5 text-[#55605A]" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-[13px] font-semibold mb-2">Subject</label>
+                <input
+                  type="text"
+                  value={messageForm.subject}
+                  onChange={(e) => setMessageForm((p) => ({ ...p, subject: e.target.value }))}
+                  className="w-full rounded-lg border px-4 py-2.5 text-[14px]"
+                  placeholder="Subject"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold mb-2">Message</label>
+                <textarea
+                  value={messageForm.message}
+                  onChange={(e) => setMessageForm((p) => ({ ...p, message: e.target.value }))}
+                  rows={6}
+                  className="w-full rounded-lg border px-4 py-2.5 text-[14px] resize-none"
+                  placeholder="Write your message..."
+                />
+              </div>
+              <p className="text-[11px] text-[#9A9488]">Sent from admin@9jatradiespages.com</p>
+              <button
+                onClick={sendUserMessage}
+                disabled={sendingMessage}
+                className="w-full rounded-lg bg-[#1E7A34] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#166B2C] disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                <Send className="h-4 w-4" /> {sendingMessage ? "Sending..." : "Send"}
+              </button>
             </div>
           </div>
         </div>

@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle } from "lucide-react";
 import Footer from "../components/Footer/Footer";
 import Navbar from "../components/Navbar/Navbar";
-import WhatsAppButton from "../components/WhatsAppButton";
 import WhatsAppIcon from "../components/icons/WhatsAppIcon";
 import { friendlyErrorMessage } from "../utils/apiError";
 
@@ -302,7 +301,6 @@ const Contact = () => {
         </div>
       </section>
       <Footer/>
-      <WhatsAppButton/>
     </div>
   );
 };

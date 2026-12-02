@@ -354,14 +354,12 @@ function CustomerQuoteBubble({
         </div>
       )}
       <div className="space-y-2 mb-4">
-        {(quote?.workmanshipCost || 0) > 0 && (
-          <div className="flex justify-between text-[13px]">
-            <span>Workmanship</span>
-            <span className="font-medium">
-              ₦{(quote.workmanshipCost || 0).toLocaleString()}
-            </span>
-          </div>
-        )}
+        <div className="flex justify-between text-[13px]">
+          <span>Workmanship</span>
+          <span className="font-medium">
+            ₦{(quote?.workmanshipCost || 0).toLocaleString()}
+          </span>
+        </div>
         {(quote?.materialCost || 0) > 0 && (
           <div className="flex justify-between text-[13px]">
             <span>Materials</span>
@@ -801,6 +799,7 @@ function MessagesTab({
           conversationId={selectedChat?.id}
           messageId={paymentMessage?._id || paymentMessage?.id}
           amount={paymentMessage?.quote?.totalAmount}
+          invoice={paymentMessage?.quote}
           providerName={selectedChat?.name}
           customerEmail={user?.email}
         />
