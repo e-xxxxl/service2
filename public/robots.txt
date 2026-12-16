@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /provider-dashboard
+Disallow: /provider/setup
+Disallow: /admin
+Disallow: /auth/callback
+Disallow: /reset-password/
+
+Sitemap: https://9jatradiespages.com/sitemap.xml
